@@ -20,10 +20,12 @@ const { height } = Dimensions.get("window");
 export default function Index() {
   const [pokemons, setPokemons] = useState<PokemonListItem[]>([]);
   const [isModalVisible, setModalVisible] = useState(false);
-
-  const toggleModal = () => {
+  const [selectedPokemon, setSelectedPokemon] = useState<string | null>(null);
+  const toggleModal = (pokemonName?: string) => {
     setModalVisible(!isModalVisible);
-    console.log(isModalVisible);
+    if (pokemonName) {
+      setSelectedPokemon(pokemonName);
+    }
   };
   useEffect(() => {
     const loadPokemons = async () => {
@@ -45,6 +47,7 @@ export default function Index() {
     loadPokemons();
   }, []);
 
+  console.log(selectedPokemon);
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -68,7 +71,10 @@ export default function Index() {
           data={pokemons}
           keyExtractor={(item) => item.name}
           renderItem={({ item }) => (
-            <Pressable onPress={toggleModal} style={styles.card}>
+            <Pressable
+              onPress={() => toggleModal(item.name)}
+              style={styles.card}
+            >
               <View style={styles.cardInfo}>
                 <Image
                   source={{ uri: item.image }}
@@ -78,12 +84,10 @@ export default function Index() {
                   <Text> #{item.id} </Text>
                   <Text>{item.name}</Text>
                 </View>
-               
               </View>
-                
-            <CaretRight size={32} />
+
+              <CaretRight size={32} />
             </Pressable>
-            
           )}
         />
       </View>
@@ -94,13 +98,13 @@ export default function Index() {
       </View>
       <Modal
         isVisible={isModalVisible}
-        onBackdropPress={toggleModal}
+        onBackdropPress={() => toggleModal()}
         swipeDirection={"down"}
-        onSwipeComplete={toggleModal}
+        onSwipeComplete={() => toggleModal()}
         style={styles.modal}
       >
         <View style={styles.modalContent}>
-          <Pokemon />
+          <Pokemon name={selectedPokemon} />
         </View>
       </Modal>
     </View>
@@ -110,7 +114,7 @@ export default function Index() {
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F77764",
+    backgroundColor: "#0be4e4ff",
   },
   header: {
     justifyContent: "space-between",
@@ -130,7 +134,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   inputContainer: {
-    backgroundColor: "#F98E80",
+    backgroundColor: "#80f9f9ff",
     flexDirection: "row",
     alignItems: "center",
     gap: 15,
@@ -161,7 +165,7 @@ export const styles = StyleSheet.create({
     padding: 15,
   },
   buttonFooter: {
-    backgroundColor: "#F77764",
+    backgroundColor: "#0be4e4ff",
     alignItems: "center",
     padding: 15,
     justifyContent: "center",
@@ -198,7 +202,6 @@ export const styles = StyleSheet.create({
   modal: {
     justifyContent: "flex-end",
     margin: 0,
- 
   },
   modalContent: {
     height: height * 0.8,
