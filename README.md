@@ -9,7 +9,13 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    ```bash
    npm install
    ```
-
+   ```
+   [Bibliotecas extras que foram instaladas e utilizadas no projeto]
+   ```
+   npm install --save phosphor-react-native react-native-svg
+   npx expo install react-native-modal
+   npx expo install react-native-gesture-handler
+   ```
 2. Start the app
 
    ```bash

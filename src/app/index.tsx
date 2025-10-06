@@ -5,11 +5,46 @@ import {
   TextInput,
   Pressable,
   Image,
+  FlatList,
+  Dimensions,
 } from "react-native";
 import { CaretRight, Gear, MagnifyingGlass } from "phosphor-react-native";
 import { Link } from "expo-router";
+import { useEffect, useState } from "react";
+import { fetchPokemons } from "../services/api";
+import { PokemonListItem } from "./types/pokemon";
+import Modal from "react-native-modal";
+import Pokemon from "./pokemon/[id]";
 
+const { height } = Dimensions.get("window");
 export default function Index() {
+  const [pokemons, setPokemons] = useState<PokemonListItem[]>([]);
+  const [isModalVisible, setModalVisible] = useState(false);
+
+  const toggleModal = () => {
+    setModalVisible(!isModalVisible);
+    console.log(isModalVisible);
+  };
+  useEffect(() => {
+    const loadPokemons = async () => {
+      const data = await fetchPokemons();
+      const fetchPokemonsData: PokemonListItem[] = await Promise.all(
+        data.map(async (item: { name: string; url: string }) => {
+          const response = await fetch(item.url);
+          const datails = await response.json();
+
+          return {
+            name: item.name,
+            id: datails.id,
+            image: datails.sprites.front_default,
+          };
+        })
+      );
+      setPokemons(fetchPokemonsData);
+    };
+    loadPokemons();
+  }, []);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -29,28 +64,45 @@ export default function Index() {
       </View>
       <View style={styles.content}>
         <Text style={styles.contentText}>Todos os Pokémons </Text>
-        <View style={styles.card}>
-          <View style={styles.cardInfo}>
-            <Image source={require("./assets/Bulbasaur.png")} style={{width:80,height:80,resizeMode:"contain"}} />
-            <View>
-              <Text> #001 </Text>
-              <Text>Bulbassaur</Text>
-              
-            </View>
-          </View>
-          <Link href={{
-            pathname: "/pokemon/[id]",
-            params: { id: "name" }
-          }}>
-          <CaretRight size={32} />
-          </Link>
-        </View>
+        <FlatList
+          data={pokemons}
+          keyExtractor={(item) => item.name}
+          renderItem={({ item }) => (
+            <Pressable onPress={toggleModal} style={styles.card}>
+              <View style={styles.cardInfo}>
+                <Image
+                  source={{ uri: item.image }}
+                  style={{ width: 80, height: 80, resizeMode: "contain" }}
+                />
+                <View>
+                  <Text> #{item.id} </Text>
+                  <Text>{item.name}</Text>
+                </View>
+               
+              </View>
+                
+            <CaretRight size={32} />
+            </Pressable>
+            
+          )}
+        />
       </View>
       <View style={styles.footer}>
         <Pressable style={styles.buttonFooter}>
           <Text style={styles.buttonText}>Conhecer um Pokémon</Text>
         </Pressable>
       </View>
+      <Modal
+        isVisible={isModalVisible}
+        onBackdropPress={toggleModal}
+        swipeDirection={"down"}
+        onSwipeComplete={toggleModal}
+        style={styles.modal}
+      >
+        <View style={styles.modalContent}>
+          <Pokemon />
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -130,7 +182,8 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     elevation: 5,
     padding: 15,
-    borderRadius: 8
+    borderRadius: 8,
+    marginBottom: 10,
   },
   cardInfo: {
     flexDirection: "row",
@@ -141,5 +194,17 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "bold",
     paddingBottom: 20,
+  },
+  modal: {
+    justifyContent: "flex-end",
+    margin: 0,
+ 
+  },
+  modalContent: {
+    height: height * 0.8,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    backgroundColor: "#fff",
+    padding: 20,
   },
 });
