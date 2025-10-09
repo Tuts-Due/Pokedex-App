@@ -178,6 +178,8 @@ export const styles = StyleSheet.create({
   typePill: {
     backgroundColor: "#eee",
     borderRadius: 12,
+    paddingHorizontal:20,
+    paddingVertical: 10,
   },
   typePillText: {
     color: "#333",
