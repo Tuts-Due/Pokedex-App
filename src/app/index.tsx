@@ -103,25 +103,25 @@ export default function Index() {
       const loadFromDB = async () => {
         setIsLoading(true);
         try {
-          console.log("Inicializando banco...");
+          console.log("Consultando Banco de dados...");
           await initDB();
 
           console.log("Verificando dados locais...");
           const localData = await getPokemonsFromDB();
 
           if (localData.length > 0) {
-            console.log(`${localData.length} Pokémons encontrados no cache.`);
+            console.log(`${localData.length} Pokémons encontrados no banco de dados.`);
             setPokemons(localData);
             setFilteredPokemons(localData);
           } else {
-            console.log("Cache vazio. Buscando da API...");
+            console.log("Banco de dados vazio. Buscando da API...");
             const pokemonsApi = await fetchPokemons();
             console.log(`${pokemonsApi.length} Pokémons recebidos da API.`);
 
             await insertPokemonsWithDetails(pokemonsApi);
 
             const updatedData = await getPokemonsFromDB();
-            console.log(`${updatedData.length} Pokémons salvos no banco.`);
+            console.log(`${updatedData.length} Pokémons salvos no banco de dados.`);
             setPokemons(updatedData);
             setFilteredPokemons(updatedData);
           }
