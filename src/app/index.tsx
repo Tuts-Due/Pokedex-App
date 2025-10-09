@@ -13,11 +13,15 @@ import { CaretRight, Gear, MagnifyingGlass } from "phosphor-react-native";
 //import { Link } from "expo-router";
 import { useEffect, useState, useCallback } from "react";
 import { useFocusEffect } from "expo-router";
-import {PokemonDetails } from "./types/pokemon";
+import { PokemonDetails } from "./types/pokemon";
 import Modal from "react-native-modal";
 import Pokemon from "./pokemon/[id]";
-import { initDB, getPokemonsFromDB, insertPokemonsWithDetails } from "../services/database";
-import {  fetchPokemons } from './../services/api';
+import {
+  initDB,
+  getPokemonsFromDB,
+  insertPokemonsWithDetails,
+} from "../services/database";
+import { fetchPokemons } from "./../services/api";
 
 const { height } = Dimensions.get("window");
 export default function Index() {
@@ -44,10 +48,15 @@ export default function Index() {
           console.log("Loading Pokémons from DB...");
           await initDB(); // Garante que a tabela existe
           console.log("DB initialized.");
-          const pokemonsApi = await fetchPokemons(2); // Busca da API
+          const pokemonsApi = await fetchPokemons(); // Busca da API
           console.log(pokemonsApi);
           await insertPokemonsWithDetails(pokemonsApi); // Insere no SQLite
           const localData = await getPokemonsFromDB(); // Busca do SQLite
+          if(localData.length === 0) {
+            const pokemonsApi = await fetchPokemons(); // Busca da API
+            console.log(pokemonsApi);
+            await insertPokemonsWithDetails(pokemonsApi); // Insere no SQLite
+          }
           setPokemons(localData);
           setFilteredPokemons(localData); // Atualiza a lista a ser exibida
         } catch (error) {
@@ -115,28 +124,33 @@ export default function Index() {
             ListHeaderComponent={
               <Text style={styles.contentText}>Todos os Pokémons</Text>
             }
-                      ListEmptyComponent={() => {
-            // Se estiver carregando, mostra o indicador de loading.
-            if (isLoading) {
+            ListEmptyComponent={() => {
+              // Se estiver carregando, mostra o indicador de loading.
+              if (isLoading) {
+                return (
+                  <View style={styles.centered}>
+                    <ActivityIndicator size="large" color="#0be4e4ff" />
+                    <Text style={styles.loadingText}>
+                      Carregando Pokémons...
+                    </Text>
+                  </View>
+                );
+              }
+              // Se não estiver carregando e a lista estiver vazia, mostra a mensagem de "não encontrado".
               return (
                 <View style={styles.centered}>
-                  <ActivityIndicator size="large" color="#0be4e4ff" />
-                  <Text style={styles.loadingText}>Carregando Pokémons...</Text>
+                  <Text style={styles.emptyText}>
+                    Nenhum Pokémon encontrado.
+                  </Text>
+                  {searchQuery.trim() === "" && (
+                    <Text style={styles.emptySubtext}>
+                      A sincronização em background pode levar um tempo para
+                      popular os dados na primeira vez.
+                    </Text>
+                  )}
                 </View>
               );
-            }
-            // Se não estiver carregando e a lista estiver vazia, mostra a mensagem de "não encontrado".
-            return (
-              <View style={styles.centered}>
-                <Text style={styles.emptyText}>Nenhum Pokémon encontrado.</Text>
-                {searchQuery.trim() === '' && (
-                  <Text style={styles.emptySubtext}>
-                    A sincronização em background pode levar um tempo para popular os dados na primeira vez.
-                  </Text>
-                )}
-              </View>
-            );
-          }}
+            }}
             renderItem={({ item }) => (
               <Pressable
                 onPress={() => toggleModal(item.name)}
@@ -144,7 +158,7 @@ export default function Index() {
               >
                 <View style={styles.cardInfo}>
                   <Image
-                    source={{ uri: item.image || '' }}
+                    source={{ uri: item.image || "" }}
                     style={{ width: 80, height: 80, resizeMode: "contain" }}
                   />
                   <View>
@@ -281,25 +295,25 @@ export const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginTop: 50,
     paddingHorizontal: 20,
   },
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#888',
+    color: "#888",
   },
   emptyText: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#555',
+    fontWeight: "bold",
+    color: "#555",
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#aaa',
-    textAlign: 'center',
+    color: "#aaa",
+    textAlign: "center",
     marginTop: 10,
   },
 });
