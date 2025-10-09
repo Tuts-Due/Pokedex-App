@@ -10,7 +10,13 @@ import {
   ActivityIndicator,
   ScrollView,
 } from "react-native";
-import { CaretRight, Funnel, MagnifyingGlass, X, ArrowsDownUp } from "phosphor-react-native";
+import {
+  CaretRight,
+  Funnel,
+  MagnifyingGlass,
+  X,
+  ArrowsDownUp,
+} from "phosphor-react-native";
 import { useEffect, useState, useCallback } from "react";
 import { useFocusEffect } from "expo-router";
 import { PokemonDetails } from "./types/pokemon";
@@ -49,16 +55,18 @@ const POKEMON_TYPES = [
 
 export default function Index() {
   const [pokemons, setPokemons] = useState<PokemonDetails[]>([]);
-  const [filteredPokemons, setFilteredPokemons] = useState<PokemonDetails[]>([]);
+  const [filteredPokemons, setFilteredPokemons] = useState<PokemonDetails[]>(
+    []
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPokemon, setSelectedPokemon] = useState<string | null>(null);
-  
+
   // Estados para o filtro
   const [isFilterModalVisible, setFilterModalVisible] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
-  
+
   // ✅ NOVO: Estado para ordenação
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
@@ -75,7 +83,7 @@ export default function Index() {
 
   const toggleType = (typeName: string) => {
     if (selectedTypes.includes(typeName)) {
-      setSelectedTypes(selectedTypes.filter(t => t !== typeName));
+      setSelectedTypes(selectedTypes.filter((t) => t !== typeName));
     } else {
       setSelectedTypes([...selectedTypes, typeName]);
     }
@@ -87,7 +95,7 @@ export default function Index() {
 
   // ✅ NOVO: Função para inverter ordenação
   const toggleSortOrder = () => {
-    setSortOrder(prevOrder => prevOrder === "asc" ? "desc" : "asc");
+    setSortOrder((prevOrder) => (prevOrder === "asc" ? "desc" : "asc"));
   };
 
   useFocusEffect(
@@ -97,10 +105,10 @@ export default function Index() {
         try {
           console.log("Inicializando banco...");
           await initDB();
-          
+
           console.log("Verificando dados locais...");
           const localData = await getPokemonsFromDB();
-          
+
           if (localData.length > 0) {
             console.log(`${localData.length} Pokémons encontrados no cache.`);
             setPokemons(localData);
@@ -109,9 +117,9 @@ export default function Index() {
             console.log("Cache vazio. Buscando da API...");
             const pokemonsApi = await fetchPokemons();
             console.log(`${pokemonsApi.length} Pokémons recebidos da API.`);
-            
+
             await insertPokemonsWithDetails(pokemonsApi);
-            
+
             const updatedData = await getPokemonsFromDB();
             console.log(`${updatedData.length} Pokémons salvos no banco.`);
             setPokemons(updatedData);
@@ -123,12 +131,12 @@ export default function Index() {
           setIsLoading(false);
         }
       };
-      
+
       loadFromDB();
     }, [])
   );
 
-  // ✅ MODIFICADO: Aplicar filtros de busca, tipo E ordenação
+  // MODIFICADO: Aplicar filtros de busca, tipo E ordenação
   useEffect(() => {
     let filtered = pokemons;
 
@@ -148,7 +156,7 @@ export default function Index() {
       );
     }
 
-    // ✅ NOVO: Ordenação por ID
+    // NOVO: Ordenação por ID
     filtered = [...filtered].sort((a, b) => {
       if (sortOrder === "asc") {
         return a.id - b.id; // Crescente (1, 2, 3...)
@@ -165,7 +173,7 @@ export default function Index() {
       <View style={styles.header}>
         <Text style={styles.logo}>Pokédex</Text>
         <View style={styles.headerButtons}>
-          {/* ✅ NOVO: Botão de ordenação */}
+          {/* Botão de ordenação */}
           <Pressable onPress={toggleSortOrder} style={styles.headerButton}>
             <ArrowsDownUp size={32} color="#FFF" />
           </Pressable>
@@ -192,7 +200,10 @@ export default function Index() {
       {/* ✅ NOVO: Indicador de ordenação */}
       <View style={styles.sortIndicator}>
         <Text style={styles.sortIndicatorText}>
-          Ordenação: {sortOrder === "asc" ? "Crescente (1 → 1025)" : "Decrescente (1025 → 1)"}
+          Ordenação:{" "}
+          {sortOrder === "asc"
+            ? "Crescente (1 → 1025)"
+            : "Decrescente (1025 → 1)"}
         </Text>
       </View>
 
@@ -338,22 +349,15 @@ export default function Index() {
                   >
                     {type.name.charAt(0).toUpperCase() + type.name.slice(1)}
                   </Text>
-                  {isSelected && (
-                    <Text style={styles.checkmark}>✓</Text>
-                  )}
+                  {isSelected && <Text style={styles.checkmark}>✓</Text>}
                 </Pressable>
               );
             })}
           </ScrollView>
 
           {/* Botão de aplicar */}
-          <Pressable
-            style={styles.applyButton}
-            onPress={toggleFilterModal}
-          >
-            <Text style={styles.applyButtonText}>
-              Aplicar Filtros
-            </Text>
+          <Pressable style={styles.applyButton} onPress={toggleFilterModal}>
+            <Text style={styles.applyButtonText}>Aplicar Filtros</Text>
           </Pressable>
         </View>
       </Modal>
