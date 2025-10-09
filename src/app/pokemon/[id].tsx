@@ -67,7 +67,7 @@ export default function Pokemon({ name }: Props) {
       {/* Usa o nome do objeto 'pokemon' */}
       <Text style={styles.namePokemon}>{pokemon.name}</Text>
 
-      {/* NOVO: Seção para exibir os tipos do Pokémon */}
+      {/*Seção para exibir os tipos do Pokémon */}
       <View style={styles.typesContainer}>
         {pokemon.types.map((type) => (
           <TypePill key={type} type={type} />

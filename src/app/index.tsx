@@ -67,7 +67,7 @@ export default function Index() {
   const [isFilterModalVisible, setFilterModalVisible] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
 
-  // ✅ NOVO: Estado para ordenação
+  //  Estado para ordenação
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   const toggleModal = (pokemonName?: string) => {
@@ -93,7 +93,7 @@ export default function Index() {
     setSelectedTypes([]);
   };
 
-  // ✅ NOVO: Função para inverter ordenação
+  // Função para inverter ordenação
   const toggleSortOrder = () => {
     setSortOrder((prevOrder) => (prevOrder === "asc" ? "desc" : "asc"));
   };
@@ -136,7 +136,7 @@ export default function Index() {
     }, [])
   );
 
-  // MODIFICADO: Aplicar filtros de busca, tipo E ordenação
+  //Aplicar filtros de busca, tipo E ordenação
   useEffect(() => {
     let filtered = pokemons;
 
@@ -156,7 +156,7 @@ export default function Index() {
       );
     }
 
-    // NOVO: Ordenação por ID
+    //  Ordenação por ID
     filtered = [...filtered].sort((a, b) => {
       if (sortOrder === "asc") {
         return a.id - b.id; // Crescente (1, 2, 3...)
@@ -197,7 +197,7 @@ export default function Index() {
         />
       </View>
 
-      {/* ✅ NOVO: Indicador de ordenação */}
+      {/* Indicador de ordenação */}
       <View style={styles.sortIndicator}>
         <Text style={styles.sortIndicatorText}>
           Ordenação:{" "}
@@ -382,7 +382,7 @@ export const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "bold",
   },
-  // ✅ NOVO: Container para os botões do header
+  //Container para os botões do header
   headerButtons: {
     flexDirection: "row",
     gap: 15,
@@ -414,7 +414,7 @@ export const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
   },
-  // ✅ NOVO: Indicador de ordenação
+  //  Indicador de ordenação
   sortIndicator: {
     backgroundColor: "#fff",
     marginHorizontal: 20,
