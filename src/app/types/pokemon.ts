@@ -4,3 +4,12 @@ export interface PokemonListItem {
   image: string;
   id: number;
 }
+
+export interface PokemonDetails {
+  id: number;
+  name: string;
+  image: string | null;
+  height: number;
+  weight: number;
+  types: string[];
+}

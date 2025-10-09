@@ -16,3 +16,15 @@ export const fetchPokemons = async (
     return [];
   }
 };
+
+export const fetchPokemonDetails = async (url: string) => {
+  try {
+
+    const response = await axios.get(url);
+    return response.data; // Retorna o objeto completo de detalhes do Pokémon.
+  } catch (error) {
+    console.error(`Erro ao buscar detalhes do Pokémon na URL ${url}:`, error);
+    
+    throw error; 
+  }
+};

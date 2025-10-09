@@ -7,18 +7,27 @@ import {
   Image,
   FlatList,
   Dimensions,
+  ActivityIndicator,
 } from "react-native";
 import { CaretRight, Gear, MagnifyingGlass } from "phosphor-react-native";
-import { Link } from "expo-router";
-import { useEffect, useState } from "react";
-import { fetchPokemons } from "../services/api";
-import { PokemonListItem } from "./types/pokemon";
+//import { Link } from "expo-router";
+import { useEffect, useState, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
+import {PokemonDetails } from "./types/pokemon";
 import Modal from "react-native-modal";
 import Pokemon from "./pokemon/[id]";
+import { initDB, getPokemonsFromDB, insertPokemonsWithDetails } from "../services/database";
+import {  fetchPokemons } from './../services/api';
 
 const { height } = Dimensions.get("window");
 export default function Index() {
-  const [pokemons, setPokemons] = useState<PokemonListItem[]>([]);
+  const [pokemons, setPokemons] = useState<PokemonDetails[]>([]);
+  //const [pokemonsFilter, setPokemonsFilter] = useState<PokemonListItem[]>([]);
+  const [filteredPokemons, setFilteredPokemons] = useState<PokemonDetails[]>(
+    []
+  ); // Lista para exibição
+  const [searchQuery, setSearchQuery] = useState(""); // Estado para o valor do input
+  const [isLoading, setIsLoading] = useState(true); // NOVO: Estado para controlar o loading inicial
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPokemon, setSelectedPokemon] = useState<string | null>(null);
   const toggleModal = (pokemonName?: string) => {
@@ -27,25 +36,48 @@ export default function Index() {
       setSelectedPokemon(pokemonName);
     }
   };
-  useEffect(() => {
-    const loadPokemons = async () => {
-      const data = await fetchPokemons();
-      const fetchPokemonsData: PokemonListItem[] = await Promise.all(
-        data.map(async (item: { name: string; url: string }) => {
-          const response = await fetch(item.url);
-          const datails = await response.json();
+  useFocusEffect(
+    useCallback(() => {
+      const loadFromDB = async () => {
+        setIsLoading(true);
+        try {
+          console.log("Loading Pokémons from DB...");
+          await initDB(); // Garante que a tabela existe
+          console.log("DB initialized.");
+          const pokemonsApi = await fetchPokemons(2); // Busca da API
+          console.log(pokemonsApi);
+          await insertPokemonsWithDetails(pokemonsApi); // Insere no SQLite
+          const localData = await getPokemonsFromDB(); // Busca do SQLite
+          setPokemons(localData);
+          setFilteredPokemons(localData); // Atualiza a lista a ser exibida
+        } catch (error) {
+          console.error("Falha ao carregar Pokémons do DB", error);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+      loadFromDB();
+    }, [])
+  );
 
-          return {
-            name: item.name,
-            id: datails.id,
-            image: datails.sprites.front_default,
-          };
-        })
-      );
-      setPokemons(fetchPokemonsData);
-    };
-    loadPokemons();
-  }, []);
+  useEffect(() => {
+    const filtered =
+      searchQuery.trim() === ""
+        ? pokemons
+        : pokemons.filter(
+            (p) =>
+              p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              p.id.toString().includes(searchQuery)
+          );
+    setFilteredPokemons(filtered);
+  }, [searchQuery, pokemons]);
+
+  /* useEffect(() => {
+    const pokemonsList = pokemons.filter((pokemon) => 
+      pokemon.name.toLowerCase().includes('b')
+    )
+    setPokemonsFilter(pokemonsList);
+  }, []);*/
 
   console.log(selectedPokemon);
   return (
@@ -63,33 +95,70 @@ export default function Index() {
           style={styles.input}
           placeholder="Pequisar Pokémon"
           placeholderTextColor="#FFF"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
         />
       </View>
       <View style={styles.content}>
-        <Text style={styles.contentText}>Todos os Pokémons </Text>
-        <FlatList
-          data={pokemons}
-          keyExtractor={(item) => item.name}
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => toggleModal(item.name)}
-              style={styles.card}
-            >
-              <View style={styles.cardInfo}>
-                <Image
-                  source={{ uri: item.image }}
-                  style={{ width: 80, height: 80, resizeMode: "contain" }}
-                />
-                <View>
-                  <Text> #{item.id} </Text>
-                  <Text>{item.name}</Text>
+        {/* ALTERADO: Lógica para mostrar o loading ou a lista */}
+        {isLoading ? (
+          <ActivityIndicator
+            size="large"
+            color="#0be4e4ff"
+            style={{ flex: 1 }}
+          />
+        ) : (
+          //<Text style={styles.contentText}>Carregando Pokémons...</Text>
+          <FlatList
+            data={filteredPokemons} // ALTERADO: Usa a lista filtrada
+            keyExtractor={(item) => item.id.toString()} // Usar ID é mais seguro
+            ListHeaderComponent={
+              <Text style={styles.contentText}>Todos os Pokémons</Text>
+            }
+                      ListEmptyComponent={() => {
+            // Se estiver carregando, mostra o indicador de loading.
+            if (isLoading) {
+              return (
+                <View style={styles.centered}>
+                  <ActivityIndicator size="large" color="#0be4e4ff" />
+                  <Text style={styles.loadingText}>Carregando Pokémons...</Text>
                 </View>
+              );
+            }
+            // Se não estiver carregando e a lista estiver vazia, mostra a mensagem de "não encontrado".
+            return (
+              <View style={styles.centered}>
+                <Text style={styles.emptyText}>Nenhum Pokémon encontrado.</Text>
+                {searchQuery.trim() === '' && (
+                  <Text style={styles.emptySubtext}>
+                    A sincronização em background pode levar um tempo para popular os dados na primeira vez.
+                  </Text>
+                )}
               </View>
-
-              <CaretRight size={32} />
-            </Pressable>
-          )}
-        />
+            );
+          }}
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => toggleModal(item.name)}
+                style={styles.card}
+              >
+                <View style={styles.cardInfo}>
+                  <Image
+                    source={{ uri: item.image || '' }}
+                    style={{ width: 80, height: 80, resizeMode: "contain" }}
+                  />
+                  <View>
+                    <Text>#{String(item.id).padStart(3, "0")}</Text>
+                    <Text style={{ textTransform: "capitalize" }}>
+                      {item.name}
+                    </Text>
+                  </View>
+                </View>
+                <CaretRight size={32} />
+              </Pressable>
+            )}
+          />
+        )}
       </View>
       <View style={styles.footer}>
         <Pressable style={styles.buttonFooter}>
@@ -209,5 +278,28 @@ export const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     backgroundColor: "#fff",
     padding: 20,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 50,
+    paddingHorizontal: 20,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#888',
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#555',
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#aaa',
+    textAlign: 'center',
+    marginTop: 10,
   },
 });
